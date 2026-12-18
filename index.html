@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Plate — cook what you already have</title>
+<meta name="description" content="Tap what is in your kitchen, mark what needs using, and get recipes ranked by how much of it they use — before it goes in the bin.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍳</text></svg>">
+<style>
+  :root{ --bg:#faf7f1; --ink:#1d1a15; --dim:#6d6457; --line:#e7e0d2; --card:#fffdf8; --green:#2f7a4f; --green2:#1f5c3a; --amber:#b26a1b; --red:#b3402a; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;padding-bottom:60px}
+  .wrap{max-width:1140px;margin:0 auto;padding:32px 20px 40px}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:29px;margin:0;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--green)}
+  .badge{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:#fff}
+  .tagline{color:var(--dim);margin:8px 0 22px;max-width:740px}
+  .layout{display:grid;grid-template-columns:.92fr 1.08fr;gap:18px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:0 0 10px}
+  .group{margin-bottom:12px}
+  .group h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 6px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:500 13.5px/1.2 inherit;color:var(--ink)}
+  .chip:hover{border-color:#c9c0af}
+  .chip.have{background:#e9f5ee;border-color:#b9dcc8;color:var(--green2)}
+  .chip.urgent{background:#fdeee6;border-color:#f0c3ad;color:var(--red)}
+  .chip small{opacity:.7;margin-left:4px}
+  .legend{font-size:12px;color:var(--dim);margin-top:8px}
+  .search{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;margin-bottom:10px}
+  .search:focus{outline:none;border-color:var(--green)}
+  .recipe{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+  .match{font-size:20px;font-weight:700;text-align:center;align-self:center;border-radius:10px;padding:8px 0;background:#eef6f1;color:var(--green2)}
+  .match.partial{background:#fdf3e7;color:var(--amber)}
+  .match.low{background:#f5f1ea;color:var(--dim)}
+  .rname{font-weight:700;font-size:15.5px}
+  .rmeta{color:var(--dim);font-size:12.5px;margin-top:1px}
+  .uses{margin-top:6px;font-size:13px}
+  .uses .ok{color:var(--green2)} .uses .miss{color:var(--dim)}
+  .uses .urg{color:var(--red);font-weight:600}
+  .cook{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;cursor:pointer;font:600 12.5px/1 inherit;color:var(--green2)}
+  .cook:hover{background:#f2faf5}
+  .counter{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin:2px 0 12px}
+  .counter b{font-size:28px;line-height:1;letter-spacing:-.5px}
+  .counter span{color:var(--dim);font-size:13px}
+  .empty{color:var(--dim);font-size:14px;padding:12px 0}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button.primary{background:var(--green);color:#fff;border:1px solid var(--green);border-radius:10px;padding:9px 14px;font:600 13.5px/1 inherit;cursor:pointer}
+  button.primary:hover{background:var(--green2)}
+  button.ghost{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 13px;font:500 13.5px/1 inherit;cursor:pointer;color:var(--dim)}
+  footer{margin-top:24px;color:var(--dim);font-size:12.5px;line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
+  @media print{ .actions,.cook,.chip{display:none} body{background:#fff} .layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Second Plate<em>.</em></h1>
+    <span class="badge">offline · no account · nothing leaves the page</span>
+  </header>
+  <p class="tagline">Tap what is in your kitchen, mark what needs using, and get recipes ranked by how much of it they use before it goes in the bin.</p>
+
+  <div class="layout">
+    <section class="card">
+      <h2>What is in your kitchen</h2>
+      <input id="find" class="search" placeholder="Filter ingredients…" autocomplete="off">
+      <div id="groups"></div>
+      <div class="legend">Tap once: have it · tap again: needs using soon · tap again: none.</div>
+      <div class="actions">
+        <button class="primary" id="share">Copy share link</button>
+        <button class="ghost" id="reset">Clear kitchen</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Cook this before it spoils</h2>
+      <div class="counter"><div><b id="urgentCount">0</b><span> items need using</span></div><div><b id="meals">0</b><span> meals rescued</span></div></div>
+      <div id="recipes"></div>
+    </section>
+  </div>
+
+  <footer>
+    <b>How it ranks.</b> A recipe's score is the share of its ingredients you already have. Recipes that use something marked "needs using" are lifted above the rest. Missing items are listed so you can decide whether to cook it or not.
+    <br><b>What it is not.</b> The recipe list is 20 everyday recipes written for this project, not a complete cookbook. It does not track quantities, and "meals rescued" counts meals you mark as cooked — the real measure is how much of your fridge does not end up in the bin.
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const GROUPS = [
+    { name: "Protein", items: ["eggs","chicken","tofu","tuna","bacon","beans","chickpeas","lentils"] },
+    { name: "Dairy", items: ["milk","cheese","butter","yogurt"] },
+    { name: "Vegetables", items: ["tomato","onion","garlic","carrot","scallion","pepper","mushroom","lettuce","cucumber","cabbage","celery","spinach","corn","peas","potato"] },
+    { name: "Fruit", items: ["banana","apple","berries","lemon"] },
+    { name: "Pantry", items: ["rice","pasta","noodles","bread","tortilla","flour","oats","sugar","honey","olive oil","soy sauce","mayo","stock","paprika","cinnamon","basil","parsley","chili"] }
+  ];
+
+  const RECIPES = [
+    { n: "Tomato and egg stir-fry", t: 15, i: ["eggs","tomato","scallion"] },
+    { n: "Fried rice", t: 20, i: ["rice","eggs","onion","carrot","soy sauce","peas"] },
+    { n: "Cheese omelette", t: 10, i: ["eggs","milk","cheese","butter"] },
+    { n: "Garlic pasta", t: 20, i: ["pasta","garlic","olive oil","chili"] },
+    { n: "Tomato pasta", t: 25, i: ["pasta","tomato","garlic","olive oil","basil"] },
+    { n: "Pasta with bacon and egg", t: 20, i: ["pasta","eggs","cheese","bacon"] },
+    { n: "Grilled cheese", t: 10, i: ["bread","cheese","butter"] },
+    { n: "French toast", t: 15, i: ["bread","eggs","milk","sugar","cinnamon"] },
+    { n: "Pancakes", t: 20, i: ["flour","eggs","milk","sugar","butter"] },
+    { n: "Shakshuka", t: 25, i: ["eggs","tomato","onion","pepper","garlic","paprika"] },
+    { n: "Lentil soup", t: 35, i: ["lentils","onion","carrot","garlic","tomato","olive oil"] },
+    { n: "Bean stew", t: 30, i: ["beans","onion","garlic","tomato","olive oil","paprika"] },
+    { n: "Chickpea salad", t: 10, i: ["chickpeas","cucumber","tomato","olive oil","lemon","parsley"] },
+    { n: "Chicken stir-fry", t: 20, i: ["chicken","onion","pepper","soy sauce","garlic","rice"] },
+    { n: "Roast vegetables", t: 40, i: ["potato","carrot","onion","olive oil","garlic","basil"] },
+    { n: "Mashed potatoes", t: 30, i: ["potato","milk","butter"] },
+    { n: "Mushroom risotto", t: 35, i: ["rice","mushroom","onion","butter","cheese","stock"] },
+    { n: "Noodle soup", t: 15, i: ["noodles","stock","eggs","scallion","soy sauce"] },
+    { n: "Tofu stir-fry", t: 20, i: ["tofu","pepper","onion","soy sauce","garlic","rice"] },
+    { n: "Green salad", t: 8, i: ["lettuce","cucumber","tomato","olive oil","lemon"] },
+    { n: "Quesadilla", t: 12, i: ["tortilla","cheese","beans","corn"] },
+    { n: "Apple crumble", t: 40, i: ["apple","flour","butter","sugar","oats"] },
+    { n: "Oatmeal", t: 8, i: ["oats","milk","banana","honey","cinnamon"] },
+    { n: "Yogurt parfait", t: 5, i: ["yogurt","banana","berries","honey","oats"] }
+  ];
+
+  const STORE = "secondplate.v1";
+  let state = load();
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || seed(); } catch { return seed(); }
+  }
+  function seed() { return { have: [], urgent: [], meals: 0 }; }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} }
+
+  function renderGroups(filter) {
+    const el = document.getElementById("groups");
+    const f = (filter || "").trim().toLowerCase();
+    el.innerHTML = GROUPS.map(g => {
+      const items = g.items.filter(i => !f || i.includes(f));
+      if (!items.length) return "";
+      return `<div class="group"><h3>${g.name}</h3><div class="chips">` +
+        items.map(i => {
+          const cls = state.urgent.includes(i) ? "urgent" : state.have.includes(i) ? "have" : "";
+          const tag = state.urgent.includes(i) ? "soon" : state.have.includes(i) ? "have" : "";
+          return `<button class="chip ${cls}" data-i="${i}">${i}${tag ? `<small>${tag}</small>` : ""}</button>`;
+        }).join("") + `</div></div>`;
+    }).join("");
+    el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => {
+      const i = b.dataset.i;
+      if (state.urgent.includes(i)) {
+        state.urgent = state.urgent.filter(x => x !== i);
+      } else if (state.have.includes(i)) {
+        state.have = state.have.filter(x => x !== i);
+        state.urgent = [...state.urgent, i];
+      } else {
+        state.have = [...state.have, i];
+      }
+      save(); render();
+    });
+  }
+
+  function score(r) {
+    const have = new Set([...state.have, ...state.urgent]);
+    const used = r.i.filter(i => have.has(i));
+    const missing = r.i.filter(i => !have.has(i));
+    const urgentUsed = r.i.filter(i => state.urgent.includes(i));
+    const ratio = used.length / r.i.length;
+    // urgency matters: a recipe that uses something on its last day gets a lift
+    const lift = urgentUsed.length ? 0.25 + urgentUsed.length * 0.05 : 0;
+    return { used, missing, urgentUsed, ratio, value: ratio + lift };
+  }
+
+  function renderRecipes() {
+    const el = document.getElementById("recipes");
+    const have = [...state.have, ...state.urgent];
+    document.getElementById("urgentCount").textContent = state.urgent.length;
+    document.getElementById("meals").textContent = state.meals;
+
+    if (!have.length) {
+      el.innerHTML = `<div class="empty">Pick at least one ingredient on the left — even a half-onion counts.</div>`;
+      return;
+    }
+    const ranked = RECIPES.map(r => ({ r, s: score(r) })).filter(x => x.s.ratio > 0).sort((a, b) => b.s.value - a.s.value || b.s.ratio - a.s.ratio).slice(0, 8);
+    if (!ranked.length) { el.innerHTML = `<div class="empty">Nothing matches yet. Add an egg, some rice, or a tomato.</div>`; return; }
+
+    el.innerHTML = ranked.map(({ r, s }) => {
+      const pct = Math.round(s.ratio * 100);
+      const cls = pct >= 90 ? "" : pct >= 60 ? "partial" : "low";
+      return `<div class="recipe">
+        <div class="match ${cls}">${pct}%</div>
+        <div>
+          <div class="rname">${r.n}</div>
+          <div class="rmeta">${r.t} min · ${r.i.length} ingredients</div>
+          <div class="uses"><span class="ok">uses: ${s.used.length ? s.used.join(", ") : "—"}</span>${s.urgentUsed.length ? ` <span class="urg">· saves: ${s.urgentUsed.join(", ")}</span>` : ""}${s.missing.length ? `<span class="miss"> · missing: ${s.missing.join(", ")}</span>` : ""}</div>
+          <button class="cook" data-cook="${r.n}">I cooked this</button>
+        </div>
+      </div>`;
+    }).join("");
+    el.querySelectorAll("[data-cook]").forEach(b => b.onclick = () => {
+      state.meals += 1; save(); renderRecipes();
+    });
+  }
+
+  function render() { renderGroups(document.getElementById("find").value); renderRecipes(); }
+
+  document.getElementById("find").addEventListener("input", (e) => renderGroups(e.target.value));
+  document.getElementById("reset").onclick = () => { state = seed(); save(); render(); history.replaceState(null, "", location.pathname); };
+  document.getElementById("share").onclick = async () => {
+    const s = btoa(JSON.stringify(state));
+    const url = location.origin + location.pathname + "#" + s;
+    history.replaceState(null, "", "#" + s);
+    try { await navigator.clipboard.writeText(url); const b = document.getElementById("share"); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy share link", 1500); }
+    catch { prompt("Copy this link:", url); }
+  };
+
+  if (location.hash.length > 1) {
+    try {
+      const s = JSON.parse(atob(location.hash.slice(1)));
+      if (s && Array.isArray(s.have)) state = { have: s.have, urgent: s.urgent || [], meals: s.meals || 0 };
+    } catch {}
+  }
+  render();
+})();
+</script>
+</body>
+</html>
